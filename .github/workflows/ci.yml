@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # Integration build stages (weekly cross-repo build, BUILD.md §5) and
+      # release packaging land with Phase-6 work.
+      - name: Docs present
+        run: test -f README.md
