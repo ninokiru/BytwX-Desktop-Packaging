@@ -13,8 +13,10 @@ if [ "$(id -u)" -eq 0 ]; then
     echo "Unsupported package manager — install packages manually." >&2
     exit 1
   fi
-  # Session + units
-  install -Dm644 bytwx-session.desktop /usr/share/wayland-sessions/bytwx.desktop
+  # Session + units + labwc config (compositor decision: labwc first)
+  install -Dm644 labwc/bytwx-session.desktop /usr/share/wayland-sessions/bytwx.desktop
+  install -Dm755 labwc/bytwx-session /usr/bin/bytwx-session
+  install -Dm644 labwc/bytwx-rc.xml /etc/xdg/labwc/bytwx-rc.xml
   install -d /usr/lib/systemd/user
   cp systemd/user/*.service /usr/lib/systemd/user/
   systemctl --global enable bytwx-settingsd.service 2>/dev/null || true

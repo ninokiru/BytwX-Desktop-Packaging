@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<!-- BytwX labwc configuration (M3.8 initial). Window management is labwc's;
+     BytwX adds its shell on top. Snap, virtual desktops and keybinds mirror
+     the shortcut table (M1.5 §5). -->
+<labwc_config>
+  <core>
+    <gap>0</gap>
+  </core>
+
+  <theme>
+    <name>bytwx</name>
+    <cornerRadius>8</cornerRadius>
+  </theme>
+
+  <!-- Shell window: stateless, on all outputs, below fullscreen apps -->
+  <windowRules>
+    <windowRule identifier="org.bytwx.Shell">
+      <action name="ToggleDecorations"/>
+      <action name="ToggleAlwaysOnTop"/>
+    </windowRule>
+  </windowRules>
+
+  <keyboard>
+    <!-- Launcher -->
+    <keybind key="W-Space"><action name="Execute" command="bytwx-shell --launcher"/></keybind>
+    <!-- Snap: Meta+arrows halves -->
+    <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
+    <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
+    <keybind key="W-Up"><action name="SnapToEdge" direction="up"/></keybind>
+    <keybind key="W-Down"><action name="SnapToEdge" direction="down"/></keybind>
+    <!-- Workspaces -->
+    <keybind key="W-C-Left"><action name="GoToDesktop" to="left" wrap="no"/></keybind>
+    <keybind key="W-C-Right"><action name="GoToDesktop" to="right" wrap="no"/></keybind>
+    <keybind key="W-C-Up"><action name="ToggleOverview"/></keybind>
+    <!-- Window switching -->
+    <keybind key="A-Tab"><action name="NextWindow"/></keybind>
+    <keybind key="A-S-Tab"><action name="PreviousWindow"/></keybind>
+    <!-- Session -->
+    <keybind key="W-L"><action name="Execute" command="loginctl lock-session"/></keybind>
+    <!-- Screenshot -->
+    <keybind key="Print"><action name="Execute" command="bytwx-screenshot"/></keybind>
+  </keyboard>
+</labwc_config>

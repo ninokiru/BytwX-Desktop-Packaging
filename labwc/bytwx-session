@@ -1,0 +1,29 @@
+#!/bin/sh
+# BytwX session entry (M3.1 / M6.3) — labwc compositor + BytwX shell.
+# Signed off: labwc first, own compositor later (compositor-decision.md).
+set -e
+
+# Session bus is provided by the display manager / logind.
+
+# Platform daemons: user units (graphical-session.target).
+systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP
+systemctl --user start bytwx-settingsd.service
+systemctl --user start bytwx-eventsd.service
+systemctl --user start bytwx-powerd.service
+systemctl --user start bytwx-displayd.service
+systemctl --user start bytwx-networkd.service
+systemctl --user start bytwx-bluetoothd.service
+systemctl --user start bytwx-storaged.service
+systemctl --user start bytwx-audiod.service
+systemctl --user start bytwx-sysinfod.service
+
+# Shell as the desktop client (panel/launcher via normal windows until
+# layer-shell integration lands; labwc allows unmanaged float by config).
+exec labwc --config /etc/xdg/labwc/bytwx-rc.xml &
+LABWC_PID=$!
+
+# Give the compositor a beat, then present the shell.
+sleep 1
+/usr/bin/bytwx-shell &
+
+wait $LABWC_PID

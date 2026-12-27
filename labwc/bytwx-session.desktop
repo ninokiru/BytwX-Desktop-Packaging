@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=BytwX (labwc)
+Comment=BytwX Desktop Environment — labwc Wayland session
+Exec=/usr/bin/bytwx-session
+Type=Application
+DesktopNames=BYTWX
