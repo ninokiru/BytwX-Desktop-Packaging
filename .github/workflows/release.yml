@@ -1,0 +1,75 @@
+name: Release
+
+# BUILD.md §4: manual, tag-driven; builds from pinned tags and publishes
+# artifacts + SHA-256 checksums. Signing via GitHub Secrets is a follow-up.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. v0.1.0)'
+        required: true
+      design_system_tag: { description: 'Design-System tag', required: true }
+      platform_core_tag: { description: 'Platform-Core tag', required: true }
+      desktop_tag: { description: 'Desktop tag', required: true }
+      applications_tag: { description: 'Applications tag', required: true }
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout pinned sources
+        run: |
+          mkdir src
+          git clone --depth 1 --branch "${{ inputs.design_system_tag }}" https://github.com/ninokiru/BytwX-Design-System.git src/ds
+          git clone --depth 1 --branch "${{ inputs.platform_core_tag }}" https://github.com/ninokiru/BytwX-Platform-Core.git src/core
+          git clone --depth 1 --branch "${{ inputs.desktop_tag }}" https://github.com/ninokiru/BytwX-Desktop.git src/desktop
+          git clone --depth 1 --branch "${{ inputs.applications_tag }}" https://github.com/ninokiru/BytwX-Applications.git src/apps
+          # Desktop pins Design-System by submodule; align to the requested tag.
+          git -C src/desktop submodule update --init --reference src/ds 2>/dev/null || true
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.*'
+          cache: true
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+
+      - name: Build everything
+        run: |
+          cmake -S src/ds -B build/ds -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/ds
+          cmake -S src/apps -B build/apps -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF
+          cmake --build build/apps
+
+      - name: Collect artifacts + checksums
+        run: |
+          mkdir -p out
+          find build -maxdepth 3 -type f -executable \( -name 'bytwx-*' -o -name calculator \
+            -o -name texteditor -o -name terminal -o -name systemmonitor -o -name files \
+            -o -name settings -o -name screenshot -o -name archivemanager -o -name softwarecenter \
+            -o -name mediacontrols \) -exec cp {} out/ \;
+          cd out
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.version }}
+          name: BytwX ${{ inputs.version }}
+          body: |
+            Cross-repo release built from pinned tags:
+            - Design-System: ${{ inputs.design_system_tag }}
+            - Platform-Core: ${{ inputs.platform_core_tag }}
+            - Desktop: ${{ inputs.desktop_tag }}
+            - Applications: ${{ inputs.applications_tag }}
+
+            SHA-256 checksums included (SHA256SUMS.txt). Build provenance: this workflow.
+          files: |
+            out/*

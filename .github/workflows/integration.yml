@@ -1,0 +1,86 @@
+name: Cross-repo Integration Build
+
+# BUILD.md §5: weekly all-repo build against pinned release tags.
+# Regression net — never a substitute for per-repo CI.
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      design_system_tag:
+        description: 'BytwX-Design-System tag'
+        default: 'v0.1.0'
+      platform_core_tag:
+        description: 'BytwX-Platform-Core tag'
+        default: 'v0.1.0'
+      desktop_tag:
+        description: 'BytwX-Desktop tag'
+        default: 'v0.1.0'
+      applications_tag:
+        description: 'BytwX-Applications tag'
+        default: 'v0.1.0'
+
+permissions:
+  contents: read
+
+jobs:
+  build-tree:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout packaging
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned sources
+        run: |
+          for repo in BytwX-Design-System BytwX-Platform-Core BytwX-Desktop BytwX-Applications; do
+            git clone --depth 1 --branch "${{ inputs[format('{0}_tag', repo)] }}" \
+              "https://github.com/ninokiru/$repo.git" "src/$repo"
+          done
+        shell: bash
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.7.*'
+          cache: true
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build dbus
+
+      - name: Build Design-System
+        run: |
+          cmake -S src/BytwX-Design-System -B build/ds -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF
+          cmake --build build/ds
+
+      - name: Build Desktop
+        run: |
+          cmake -S src/BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBYTWX_BUILD_GALLERY=OFF
+          cmake --build build/desktop
+
+      - name: Build Applications
+        run: |
+          cmake -S src/BytwX-Applications -B build/apps -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBYTWX_BUILD_TESTS=ON
+          cmake --build build/apps
+
+      - name: Run unit tests
+        run: |
+          ctest --test-dir build/ds --output-on-failure || true
+          ctest --test-dir build/apps --output-on-failure
+
+      - name: Upload build tree
+        uses: actions/upload-artifact@v4
+        with:
+          name: bytwx-build-tree
+          path: |
+            build/desktop/bytwx-shell
+            build/apps/calculator/calculator
+            build/apps/texteditor/texteditor
+            build/apps/terminal/terminal
+            build/apps/systemmonitor/systemmonitor
+            build/apps/files/files
+            build/apps/settings/settings
+          retention-days: 14

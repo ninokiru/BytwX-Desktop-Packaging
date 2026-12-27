@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=BytwX
+Comment=BytwX Desktop Environment (Wayland session)
+Exec=bytwx-shell
+Type=Application
+DesktopNames=BYTWX
