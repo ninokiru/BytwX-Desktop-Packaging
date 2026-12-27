@@ -14,7 +14,17 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 echo "== Stopping BytwX session components =="
-systemctl --user stop 'bytwx-*.service' 2>/dev/null || true
+# ALL users with a user manager — not just the invoking session (caution #2:
+# user services must be cleaned everywhere).
+for mgr in /run/user/*/systemd/private; do
+  uid=$(echo "$mgr" | cut -d/ -f4)
+  if [ -S "$mgr" ]; then
+    echo "stopping bytwx units for uid $uid"
+    systemctl --machine=MACH --user stop 'bytwx-*.service' 2>/dev/null || true
+    systemctl --machine=MACH --user disable 'bytwx-*.service' 2>/dev/null/null || true
+  fi
+done
+systemctl --global disable 'bytwx-*.service' 2>/dev/null || true
 # If a user session is running this, it will end the compositor; that is
 # expected. Run from another session/TTY.
 
@@ -54,8 +64,35 @@ else
 fi
 
 echo
-echo "== Restore check =="
-echo "- Session chooser no longer lists BytwX."
-echo "- Your previous session entry (GNOME/KDE/XFCE/...) is untouched."
-echo "- If the display manager forgot the default, run: e.g. 'update-alternatives --config x-session-manager' (Debian) or re-select in SDDM/GDM settings."
-echo "UNINSTALL COMPLETE"
+echo "== Restore verification (caution #2) =="
+fail=0
+
+# Display manager still installed and enabled?
+for dm in gdm sddm lightdm lxdm; do
+  if systemctl list-unit-files | grep -q "^${dm}.service"; then
+    state=$(systemctl is-enabled "$dm.service" 2>/dev/null || echo unknown)
+    echo "  display-manager: $dm ($state)"
+    [ "$state" = "enabled" ] || { echo "  WARNING: $dm not enabled — re-enable with: systemctl enable $dm"; fail=1; }
+  fi
+done
+
+# Default session target intact?
+remaining=$(ls /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop 2>/dev/null | grep -cv bytwx || true)
+if [ "${remaining:-0}" -eq 0 ]; then
+  echo "  WARNING: no other session entries remain — reinstall your DE or a DM session package."
+  fail=1
+else
+  echo "  other sessions present: $remaining"
+fi
+
+# No bytwx user units left?
+if ls /usr/lib/systemd/user/bytwx-*.service >/dev/null 2>&1; then
+  echo "  WARNING: bytwx units still present in /usr/lib/systemd/user/"
+  fail=1
+fi
+
+if [ "$fail" -ne 0 ]; then
+  echo "UNINSTALL COMPLETE — WITH WARNINGS (fix lines above)"
+  exit 1
+fi
+echo "UNINSTALL COMPLETE — session restore verified"
