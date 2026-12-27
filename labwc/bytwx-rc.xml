@@ -31,7 +31,7 @@
     <!-- Workspaces -->
     <keybind key="W-C-Left"><action name="GoToDesktop" to="left" wrap="no"/></keybind>
     <keybind key="W-C-Right"><action name="GoToDesktop" to="right" wrap="no"/></keybind>
-    <keybind key="W-C-Up"><action name="ToggleOverview"/></keybind>
+    <keybind key="W-C-Up"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowOverview"/></keybind>
     <!-- Window switching: BytwX switcher over real foreign-toplevel data -->
     <keybind key="A-Tab"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowSwitcher"/></keybind>
     <keybind key="A-S-Tab"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.NextWindow"/></keybind>
