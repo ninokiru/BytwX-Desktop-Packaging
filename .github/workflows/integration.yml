@@ -32,10 +32,15 @@ jobs:
 
       - name: Checkout pinned sources
         run: |
-          for repo in BytwX-Design-System BytwX-Platform-Core BytwX-Desktop BytwX-Applications; do
-            git clone --depth 1 --branch "${{ inputs[format('{0}_tag', repo)] }}" \
-              "https://github.com/ninokiru/$repo.git" "src/$repo"
-          done
+          mkdir -p src
+          git clone --depth 1 --branch "${{ inputs.design_system_tag }}" \
+            https://github.com/ninokiru/BytwX-Design-System.git src/BytwX-Design-System
+          git clone --depth 1 --branch "${{ inputs.platform_core_tag }}" \
+            https://github.com/ninokiru/BytwX-Platform-Core.git src/BytwX-Platform-Core
+          git clone --depth 1 --branch "${{ inputs.desktop_tag }}" \
+            https://github.com/ninokiru/BytwX-Desktop.git src/BytwX-Desktop
+          git clone --depth 1 --branch "${{ inputs.applications_tag }}" \
+            https://github.com/ninokiru/BytwX-Applications.git src/BytwX-Applications
         shell: bash
 
       - name: Install Qt 6
@@ -49,21 +54,32 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build dbus
 
+      # Desktop consumes Design-System via submodule; when building from a
+      # plain clone, align the pinned submodule to the requested tag instead.
+      - name: Align Desktop submodule
+        run: |
+          cd src/BytwX-Desktop
+          git config submodule.external/BytwX-Design-System.url ../../ninokiru/BytwX-Design-System
+          git submodule update --init --reference ../BytwX-Design-System external/BytwX-Design-System
+          git -C external/BytwX-Design-System checkout "${{ inputs.design_system_tag }}"
+        shell: bash
+
       - name: Build Design-System
         run: |
-          cmake -S src/BytwX-Design-System -B build/ds -G Ninja -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF
+          cmake -S src/BytwX-Design-System -B build/ds -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=OFF -DBYTWX_BUILD_GALLERY=OFF
           cmake --build build/ds
 
       - name: Build Desktop
         run: |
-          cmake -S src/BytwX-Desktop -B build/desktop -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DBYTWX_BUILD_GALLERY=OFF
+          cmake -S src/BytwX-Desktop -B build/desktop -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_GALLERY=OFF
           cmake --build build/desktop
 
       - name: Build Applications
         run: |
-          cmake -S src/BytwX-Applications -B build/apps -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DBYTWX_BUILD_TESTS=ON
+          cmake -S src/BytwX-Applications -B build/apps -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
           cmake --build build/apps
 
       - name: Run unit tests
@@ -84,3 +100,4 @@ jobs:
             build/apps/files/files
             build/apps/settings/settings
           retention-days: 14
+          if-no-files-found: warn
