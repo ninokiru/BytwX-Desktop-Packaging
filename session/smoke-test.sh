@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 # BytwX smoke test (Alpha criterion 6) — run INSIDE a logged-in BytwX session.
+#
+# SCOPE (caution #1): a PASS here only proves what this script checks. It is
+# necessary but NOT sufficient for Alpha — full validation requires the manual
+# groups in Phase-6/INTEGRATION-VALIDATION.md (window management with real
+# windows, display/audio/hardware behavior, uninstall/restore).
+#
 # Every check prints PASS/FAIL/SKIP with the reason. Exit 0 only if nothing
 # critical failed. Run: ./smoke-test.sh [--json]
 set -u
