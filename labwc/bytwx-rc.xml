@@ -1,7 +1,5 @@
 <?xml version="1.0"?>
-<!-- BytwX labwc configuration (M3.8 initial). Window management is labwc's;
-     BytwX adds its shell on top. Snap, virtual desktops and keybinds mirror
-     the shortcut table (M1.5 §5). -->
+<!-- BytwX labwc configuration (L2/Phase 2) -->
 <labwc_config>
   <core>
     <gap>0</gap>
@@ -12,32 +10,26 @@
     <cornerRadius>8</cornerRadius>
   </theme>
 
-  <!-- Shell window: stateless, on all outputs, below fullscreen apps -->
+  <!-- BytwX shell: stateless, no decorations, always at layer -->
   <windowRules>
     <windowRule identifier="org.bytwx.Shell">
       <action name="ToggleDecorations"/>
-      <action name="ToggleAlwaysOnTop"/>
+      <action name="ToggleAlwaysOnBottom"/>
     </windowRule>
   </windowRules>
 
   <keyboard>
-    <!-- Launcher -->
-    <keybind key="W-Space"><action name="Execute" command="bytwx-shell --launcher"/></keybind>
-    <!-- Snap: Meta+arrows halves -->
+    <keybind key="W-Space"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowSwitcher"/></keybind>
+    <keybind key="W-C-Up"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowOverview"/></keybind>
     <keybind key="W-Left"><action name="SnapToEdge" direction="left"/></keybind>
     <keybind key="W-Right"><action name="SnapToEdge" direction="right"/></keybind>
     <keybind key="W-Up"><action name="SnapToEdge" direction="up"/></keybind>
     <keybind key="W-Down"><action name="SnapToEdge" direction="down"/></keybind>
-    <!-- Workspaces -->
     <keybind key="W-C-Left"><action name="GoToDesktop" to="left" wrap="no"/></keybind>
     <keybind key="W-C-Right"><action name="GoToDesktop" to="right" wrap="no"/></keybind>
-    <keybind key="W-C-Up"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowOverview"/></keybind>
-    <!-- Window switching: BytwX switcher over real foreign-toplevel data -->
     <keybind key="A-Tab"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.ShowSwitcher"/></keybind>
     <keybind key="A-S-Tab"><action name="Execute" command="dbus-send --session --type=method_call --dest=org.bytwx.Shell /org/bytwx/Shell org.bytwx.Shell.v1.NextWindow"/></keybind>
-    <!-- Session -->
     <keybind key="W-L"><action name="Execute" command="loginctl lock-session"/></keybind>
-    <!-- Screenshot -->
     <keybind key="Print"><action name="Execute" command="bytwx-screenshot"/></keybind>
   </keyboard>
 </labwc_config>

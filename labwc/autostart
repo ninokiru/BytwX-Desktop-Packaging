@@ -1,0 +1,2 @@
+# BytwX session autostart — launched by labwc after compositor is ready
+/usr/bin/bytwx-shell &
