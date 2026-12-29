@@ -18,3 +18,27 @@ jobs:
       # release packaging land with Phase-6 work.
       - name: Docs present
         run: test -f README.md
+      - name: XML syntax check
+        run: |
+          find . -name '*.xml' -not -path './.git/*' | while read -r f; do
+            python3 -c "import xml.etree.ElementTree; xml.etree.ElementTree.parse('$f')" || {
+              echo "::error::invalid XML: $f"; exit 1; }
+          done
+      - name: Desktop entry check
+        run: |
+          for f in labwc/*.desktop debian/bytwx-desktop/*.desktop; do
+            [ -f "$f" ] || continue
+            grep -q '^Type=Application' "$f" || { echo "::error::$f: missing Type=Application"; exit 1; }
+            grep -q '^Exec=' "$f" || { echo "::error::$f: missing Exec="; exit 1; }
+          done
+      - name: Flatpak manifest check
+        run: |
+          for f in flatpak/*.yml; do
+            [ -f "$f" ] || continue
+            grep -q 'id:' "$f" || { echo "::error::$f: missing id:"; exit 1; }
+          done
+      - name: Shell script check
+        run: |
+          find . -name '*.sh' -not -path './.git/*' | while read -r f; do
+            bash -n "$f" || { echo "::error::syntax error: $f"; exit 1; }
+          done

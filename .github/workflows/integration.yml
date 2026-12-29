@@ -82,9 +82,14 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release -DBYTWX_BUILD_TESTS=ON
           cmake --build build/apps
 
+      - name: Build Platform-Core
+        run: |
+          cd src/BytwX-Platform-Core
+          cargo build --workspace
+
       - name: Run unit tests
         run: |
-          ctest --test-dir build/ds --output-on-failure || true
+          ctest --test-dir build/ds --output-on-failure
           ctest --test-dir build/apps --output-on-failure
 
       - name: Upload build tree

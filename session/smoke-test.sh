@@ -74,7 +74,11 @@ esac
 
 echo "== Security =="
 check "polkit authority reachable" sh -c 'busctl --system list | grep -q org.freedesktop.PolicyKit1'
-check "storage actions registered" sh -c 'test -d /usr/share/polkit-1/actions || echo no-actions-dir'
+if [ -d /usr/share/polkit-1/actions ]; then
+  echo "PASS  polkit actions directory exists"; PASS=$((PASS+1))
+else
+  echo "FAIL  polkit actions directory missing"; FAIL=$((FAIL+1))
+fi
 
 echo "== Packaging artifacts =="
 check "session entry installed" test -f /usr/share/wayland-sessions/bytwx.desktop
@@ -83,10 +87,12 @@ check "user units installed" sh -c 'ls /usr/lib/systemd/user/bytwx-*.service >/d
 
 echo
 echo "== Summary: PASS=$PASS FAIL=$FAIL SKIP=$SKIP =="
+if [ "${1:-}" = "--json" ]; then
+  echo "{\"pass\":$PASS,\"fail\":$FAIL,\"skip\":$SKIP}"
+fi
 if [ "$FAIL" -gt 0 ]; then
   echo "SMOKE TEST: FAILED (see lines above)"
   exit 1
 fi
 echo "SMOKE TEST: PASSED"
-[ "${1:-}" = "--json" ] && echo "{\"pass\":$PASS,\"fail\":$FAIL,\"skip\":$SKIP}"
 exit 0

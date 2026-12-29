@@ -36,8 +36,7 @@ rmdir /etc/xdg/labwc 2>/dev/null || true
 
 echo "== Removing user units =="
 rm -f /usr/lib/systemd/user/bytwx-*.service
-systemctl --user reset-failed 2>/dev/null || true
-systemctl --user daemon-reload 2>/dev/null || true
+# Skip user-level systemctl — we're root, user managers are separate.
 
 echo "== Removing binaries + shell assets =="
 rm -f /usr/bin/bytwx-shell /usr/bin/bytwx-settingsd /usr/bin/bytwx-eventsd \
