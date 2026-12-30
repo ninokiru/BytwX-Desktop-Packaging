@@ -11,7 +11,6 @@
 set -u
 
 PASS=0; FAIL=0; SKIP=0
-JSON=""
 
 check() { # name command
   local name="$1"; shift
@@ -34,8 +33,11 @@ check_output() { # name expected-substring command...
 skip() { echo "SKIP  $1 ($2)"; SKIP=$((SKIP+1)); }
 
 echo "== Session environment =="
+# shellcheck disable=SC2016  # quotes are intentional: evaluated in the child shell
 check "XDG_CURRENT_DESKTOP set" sh -c '[ -n "${XDG_CURRENT_DESKTOP:-}" ]'
+# shellcheck disable=SC2016
 check_output "compositor is labwc" "labwc" sh -c 'echo "${XDG_CURRENT_DESKTOP:-} ${DESKTOP_SESSION:-}"'
+# shellcheck disable=SC2016
 check "WAYLAND_DISPLAY set" sh -c '[ -n "${WAYLAND_DISPLAY:-}" ]'
 
 echo "== Platform daemons on the session bus =="

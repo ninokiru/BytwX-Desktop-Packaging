@@ -76,7 +76,11 @@ for dm in gdm sddm lightdm lxdm; do
 done
 
 # Default session target intact?
-remaining=$(ls /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop 2>/dev/null | grep -cv bytwx || true)
+remaining=0
+for f in /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop; do
+  [ -f "$f" ] || continue
+  case "$f" in *bytwx*) ;; *) remaining=$((remaining + 1)) ;; esac
+done
 if [ "${remaining:-0}" -eq 0 ]; then
   echo "  WARNING: no other session entries remain — reinstall your DE or a DM session package."
   fail=1
