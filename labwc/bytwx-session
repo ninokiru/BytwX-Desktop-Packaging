@@ -5,10 +5,20 @@ set -e
 # Import session environment
 systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
 
-# Start platform daemons (graphical-session.target)
-for svc in settingsd eventsd powerd displayd networkd bluetoothd storaged audiod sysinfod; do
-    systemctl --user start "bytwx-$svc.service" 2>/dev/null || true
-done
+# Start the platform daemon bundle via bytwx-session.target:
+#   Requires= core daemons (settingsd/eventsd/powerd/audiod/sysinfod) —
+#   a failed activation fails the target and is reported below;
+#   Wants= optional hardware daemons (displayd/networkd/bluetoothd/storaged).
+# Previously each daemon was started with `|| true` — a dead daemon was
+# invisible (audit finding P1: "session script can hide daemon errors").
+if ! systemctl --user start bytwx-session.target; then
+    echo "ERROR: BytwX daemon bundle did not fully start (bytwx-session.target)" >&2
+    systemctl --user list-units 'bytwx-*' --failed --no-legend | while read -r unit _rest; do
+        echo "  failed: $unit — see: journalctl --user -u $unit" >&2
+    done
+    # Degrade gracefully: the shell handles daemon absence (fail-closed QoS);
+    # core daemons that crashed are restarted by systemd (Restart=on-failure).
+fi
 
 # Start the compositor (session root)
 exec labwc --config /etc/xdg/labwc/bytwx-rc.xml

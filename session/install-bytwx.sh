@@ -17,9 +17,26 @@ if [ "$(id -u)" -eq 0 ]; then
   install -Dm644 labwc/bytwx-session.desktop /usr/share/wayland-sessions/bytwx.desktop
   install -Dm755 labwc/bytwx-session /usr/bin/bytwx-session
   install -Dm644 labwc/bytwx-rc.xml /etc/xdg/labwc/bytwx-rc.xml
+  # Shell autostart: labwc launches the shell after the compositor is ready
+  # (previously not installed — the shell never started from a deb install).
+  install -Dm644 labwc/autostart /etc/xdg/labwc/autostart
   install -d /usr/lib/systemd/user
-  cp systemd/user/*.service /usr/lib/systemd/user/
-  systemctl --global enable bytwx-settingsd.service 2>/dev/null || true
+  # Units come from the assembled bundle (systemd/user/) or the release
+  # checkout layout (src/core/systemd/user/). A bare glob under set -e
+  # died with an unexplained error — report the real cause instead.
+  UNIT_SRC=systemd/user
+  [ -d "$UNIT_SRC" ] || UNIT_SRC=src/core/systemd/user
+  if [ -d "$UNIT_SRC" ]; then
+    cp "$UNIT_SRC"/*.service /usr/lib/systemd/user/
+    cp "$UNIT_SRC"/bytwx-session.target /usr/lib/systemd/user/
+  else
+    echo "WARN: no systemd/user units found (assemble from BytwX-Platform-Core) — daemons will not be installed" >&2
+  fi
+  # Enable the daemon bundle (target: core Requires=, optional Wants=) —
+  # not just settingsd (audit finding: single-unit enable left 8 daemons
+  # unstarted). The target makes core-daemon failure visible at start.
+  systemctl --global enable bytwx-session.target \
+    || echo "WARN: could not enable bytwx-session.target (systemd missing?)" >&2
   echo "BytwX installed. Log out and pick 'BytwX' in the session chooser."
 else
   echo "Run as root to install (or use --user mode: local build tree install)."
@@ -28,7 +45,14 @@ else
     --user)
       mkdir -p ~/.local/bin ~/.config/systemd/user
       cp build-tree/* ~/.local/bin/ 2>/dev/null || true
-      cp systemd/user/*.service ~/.config/systemd/user/
+      UNIT_SRC=systemd/user
+      [ -d "$UNIT_SRC" ] || UNIT_SRC=src/core/systemd/user
+      if [ -d "$UNIT_SRC" ]; then
+        cp "$UNIT_SRC"/*.service ~/.config/systemd/user/
+        cp "$UNIT_SRC"/bytwx-session.target ~/.config/systemd/user/
+      else
+        echo "WARN: no systemd/user units found (assemble from BytwX-Platform-Core)" >&2
+      fi
       systemctl --user daemon-reload
       echo "Installed for current user. Enable with: systemctl --user enable --now bytwx-settingsd"
       ;;
