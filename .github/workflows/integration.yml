@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout packaging
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout pinned sources
         run: |
@@ -93,7 +93,7 @@ jobs:
           ctest --test-dir build/apps --output-on-failure
 
       - name: Upload build tree
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: bytwx-build-tree
           path: |

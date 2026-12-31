@@ -16,18 +16,18 @@ jobs:
       matrix:
         repo: [BytwX-Design-System, BytwX-Platform-Core, BytwX-Desktop, BytwX-Applications]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ninokiru/${{ matrix.repo }}
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   shell:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: ShellCheck (packaging scripts)
         run: |
           sudo apt-get update && sudo apt-get install -y shellcheck
