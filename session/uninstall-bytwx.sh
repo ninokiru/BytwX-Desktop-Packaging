@@ -17,12 +17,14 @@ echo "== Stopping BytwX session components =="
 # ALL users with a user manager — not just the invoking session (caution #2:
 # user services must be cleaned everywhere).
 for mgr in /run/user/*/systemd/private; do
-  uid=$(echo "$mgr" | cut -d/ -f4)
-  if [ -S "$mgr" ]; then
-    echo "stopping bytwx units for uid $uid"
-    systemctl --machine=MACH --user stop 'bytwx-*.service' 2>/dev/null || true
-    systemctl --machine=MACH --user disable 'bytwx-*.service' 2>/dev/null/null || true
-  fi
+  [ -S "$mgr" ] || continue
+  uid=${mgr#/run/user/}
+  uid=${uid%%/*}
+  echo "stopping bytwx units for uid $uid"
+  # Root reaches another user's manager through its runtime socket.
+  # (--machine is a machinectl option, not systemctl — the placeholder was a no-op.)
+  XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user stop 'bytwx-*.service' 2>/dev/null || true
+  XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user disable 'bytwx-*.service' 2>/dev/null || true
 done
 systemctl --global disable 'bytwx-*.service' 2>/dev/null || true
 # If a user session is running this, it will end the compositor; that is
