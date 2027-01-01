@@ -27,17 +27,25 @@ for mgr in /run/user/*/systemd/private; do
   XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user disable 'bytwx-*.service' 2>/dev/null || true
 done
 systemctl --global disable 'bytwx-*.service' 2>/dev/null || true
+# The session target is globally enabled by install-bytwx.sh — disable it too,
+# otherwise the target survives uninstall and re-launches nothing but still
+# lingers in the global want chain (P1 review: leftover autostart/target).
+systemctl --global disable 'bytwx-session.target' 2>/dev/null || true
 # If a user session is running this, it will end the compositor; that is
 # expected. Run from another session/TTY.
 
 echo "== Removing session + compositor config =="
 rm -f /usr/share/wayland-sessions/bytwx.desktop
 rm -f /usr/bin/bytwx-session
+# labwc autostart + rc were both installed by install-bytwx.sh (P1 review:
+# uninstall must remove every file the installer created).
 rm -f /etc/xdg/labwc/bytwx-rc.xml
+rm -f /etc/xdg/labwc/autostart
 rmdir /etc/xdg/labwc 2>/dev/null || true
 
 echo "== Removing user units =="
 rm -f /usr/lib/systemd/user/bytwx-*.service
+rm -f /usr/lib/systemd/user/bytwx-session.target
 # Skip user-level systemctl — we're root, user managers are separate.
 
 echo "== Removing binaries + shell assets =="
@@ -90,9 +98,17 @@ else
   echo "  other sessions present: $remaining"
 fi
 
-# No bytwx user units left?
+# No bytwx user units left? (services AND the session target)
 if ls /usr/lib/systemd/user/bytwx-*.service >/dev/null 2>&1; then
   echo "  WARNING: bytwx units still present in /usr/lib/systemd/user/"
+  fail=1
+fi
+if [ -f /usr/lib/systemd/user/bytwx-session.target ]; then
+  echo "  WARNING: bytwx-session.target still present in /usr/lib/systemd/user/"
+  fail=1
+fi
+if [ -f /etc/xdg/labwc/autostart ]; then
+  echo "  WARNING: labwc autostart still present in /etc/xdg/labwc/"
   fail=1
 fi
 
